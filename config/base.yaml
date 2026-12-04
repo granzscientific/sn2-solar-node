@@ -12,7 +12,8 @@ substitutions:
   wait_for_wifi_duration: 10s
   wait_for_api_connection_duration: 30s
   wait_after_initial_api_connection: 5min
-  sleep_duration: 15min
+  run_duration: 1min
+  sleep_duration: 30min
 
 packages:
   granzscientific.sleep-control: github://granzscientific/esphome-tools/config/sleep-control.yaml
@@ -176,9 +177,10 @@ sensor:
     temperature:
       name: "SHT40 Temperature"
     humidity:
-      name: "SHT40 Humidity"
+      name: "SHT40 Relative Humidity"
     address: 0x44
-    update_interval: 5s
+    heater_max_duty: 0.05
+    update_interval: 10s
 
 # Intervals to read voltage and temperature and control LED
 interval:
@@ -191,7 +193,7 @@ interval:
             - output.turn_on: led_out
           else:
             - output.turn_off: led_out
-  - interval: 5s
+  - interval: 10s
     startup_delay: 5s
     then:
       - if:
