@@ -100,6 +100,11 @@ switch:
   # Factory reset switch (clear wifi credentials, etc)
   - platform: factory_reset
     name: "Factory Reset"
+  # Switch to power NTC to avoid battery drain when not being read
+  - platform: gpio
+    id: ntc_pwr
+    pin: GPIO22
+    internal: True # Hide from home assistant
 
 # Sensors
 sensor:
@@ -146,8 +151,30 @@ sensor:
     lambda: |-
       float percentage = ((id(battery_sensor).state - 2.5f) * 70.0f);
       return min(max(percentage, 0.0f), 100.0f);
+  # PCB thermistor
+  - platform: ntc
+    name: "Ambient Temperature"
+    sensor: ntc_resistance_sensor
+    calibration:
+      b_constant: 3950
+      reference_temperature: 25°C
+      reference_resistance: 10kOhm
+  - platform: resistance
+    id: ntc_resistance_sensor
+    name: "NTC Resistance"
+    sensor: ntc_source_sensor
+    configuration: DOWNSTREAM
+    resistor: 10.0kOhm
+    internal: True # Hide from home assisstant
+  - platform: adc
+    id: ntc_source_sensor
+    name: "NTC Voltage"
+    pin: GPIO1
+    update_interval: never # Never update, since we trigger it from the interval block below
+    attenuation: 12dB
+    internal: True # Hide from home assisstant
 
-  # Example configuration entry SPI
+# Example configuration entry for SPI
 #  - platform: bmp280_spi
 #    temperature:
 #      name: "Outside Temperature"
@@ -156,7 +183,8 @@ sensor:
 #      name: "Outside Pressure"
 #    cs_pin: GPIO4
 #    update_interval: 5s
-  # Example configuration entry I2C
+
+# Example configuration entries for I2C
 #  - platform: bmp280_i2c
 #    temperature:
 #      name: "Outside Temperature"
@@ -173,14 +201,14 @@ sensor:
 #    update_interval: 5s
 #    attenuation: auto
 
-  - platform: sht4x
-    temperature:
-      name: "SHT40 Temperature"
-    humidity:
-      name: "SHT40 Relative Humidity"
-    address: 0x44
-    heater_max_duty: 0.05
-    update_interval: 10s
+#  - platform: sht4x
+#    temperature:
+#      name: "SHT40 Temperature"
+#    humidity:
+#      name: "SHT40 Relative Humidity"
+#    address: 0x44
+#    heater_max_duty: 0.05
+#    update_interval: 10s
 
 # Intervals to read voltage and temperature and control LED
 interval:
@@ -203,6 +231,9 @@ interval:
             - output.turn_on: led_out
       - component.update: battery_sensor
       - component.update: battery_percentage
+      - switch.turn_on: ntc_pwr
+      - component.update: ntc_source_sensor
+      - switch.turn_off: ntc_pwr
       - if:
           condition:
             lambda: 'return (id(ota_sleep_control_state) == 0);'
@@ -216,6 +247,8 @@ output:
     pin: GPIO14
     channel: 4
 
+# Example interface configuration
+
 #light:
 #  - platform: binary
 #    name: "Onboard LED"
@@ -227,18 +260,18 @@ output:
 #    mosi_pin: GPIO5
 #    interface: hardware
 
-i2c:
-  scl: GPIO7
-  sda: GPIO6
-  scan: true
-  id: bus_a
+#i2c:
+#  scl: GPIO7
+#  sda: GPIO6
+#  scan: true
+#  id: bus_a
 
 #one_wire:
 #  - platform: gpio
 #    pin: GPIO23
 
-uart:
-  tx_pin: GPIO16
-  rx_pin: GPIO17
-  baud_rate: 115200
+#uart:
+#  tx_pin: GPIO16
+#  rx_pin: GPIO17
+#  baud_rate: 115200
 
